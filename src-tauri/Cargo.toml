@@ -1,0 +1,51 @@
+[package]
+name = "dbd-banlist"
+version = "1.0.0"
+description = "DBD Community Banlist"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "dbd_banlist_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.33"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["time", "rt"] }
+screenshots = "0.8"
+image = { version = "0.24", default-features = false, features = ["png"] }
+strsim = "0.11"
+regex = "1"
+windows = { version = "0.61", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_Registry",
+    "Win32_System_WinRT",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-capture = "2.0.0"
+
+[profile.dev]
+incremental = true
+
+[profile.release]
+lto = true
+opt-level = 2
