@@ -79,8 +79,8 @@ impl History {
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         let tmp = temp_path(path);
-        fs::write(&tmp, json).map_err(|e| format!("falha ao salvar histórico: {e}"))?;
-        fs::rename(&tmp, path).map_err(|e| format!("falha ao salvar histórico: {e}"))
+        fs::write(&tmp, json).map_err(|e| format!("err.history_save|{e}"))?;
+        fs::rename(&tmp, path).map_err(|e| format!("err.history_save|{e}"))
     }
 
     pub fn record(&mut self, players: &[LobbyPlayer], now: u64) -> bool {

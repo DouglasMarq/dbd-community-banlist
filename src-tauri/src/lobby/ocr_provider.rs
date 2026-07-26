@@ -18,7 +18,7 @@ pub fn scan(pid: u32, data_dir: &Path) -> Result<Vec<LobbyPlayer>, String> {
 
 pub fn load_template() -> Result<GrayImage, String> {
     let img = image::load_from_memory(GLOBE_TEMPLATE_BYTES)
-        .map_err(|e| format!("template do globo inválido: {e}"))?;
+        .map_err(|e| format!("err.template|{e}"))?;
     Ok(image::imageops::grayscale(&img))
 }
 

@@ -2,6 +2,7 @@
   import { scale } from "svelte/transition";
   import type { BanPrefill, LobbyPlayer } from "../types";
   import { pushToast } from "../state.svelte";
+  import { t } from "../i18n";
   import { Ban, Copy, ShieldX, ShieldQuestion, Globe } from "lucide-svelte";
 
   let {
@@ -12,7 +13,7 @@
     onBan: (prefill: BanPrefill) => void;
   } = $props();
 
-  const displayName = $derived(player.name || "Jogador desconhecido");
+  const displayName = $derived(player.name || t("common.unknownPlayer"));
   const initial = $derived([...displayName][0]?.toUpperCase() ?? "?");
 
   const cardStyle = $derived(
@@ -27,8 +28,8 @@
     const text = player.steam_id || player.name;
     navigator.clipboard
       .writeText(text)
-      .then(() => pushToast("info", "Copiado"))
-      .catch(() => pushToast("error", "Falha ao copiar"));
+      .then(() => pushToast("info", t("toast.copied")))
+      .catch(() => pushToast("error", t("toast.copyFailed")));
   }
 
   function formatBp(bp: number): string {
@@ -68,9 +69,9 @@
       <button
         onclick={copyName}
         class="flex items-center gap-1 font-mono text-xs text-muted transition-colors hover:text-text"
-        title="Copiar"
+        title={t("common.copy")}
       >
-        {player.steam_id || "sem SteamID"}
+        {player.steam_id || t("common.noSteamId")}
         <Copy size={11} />
       </button>
     </div>
@@ -78,10 +79,10 @@
     {#if player.platform === "other"}
       <span
         class="flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted"
-        title="Outra plataforma (Epic/Xbox/console)"
+        title={t("player.otherPlatform")}
       >
         <Globe size={12} />
-        Externo
+        {t("common.external")}
       </span>
     {:else}
       <span
@@ -102,7 +103,7 @@
     <div class="mt-3 flex items-start gap-2 text-sm text-accent">
       <ShieldX size={16} class="mt-0.5 shrink-0" />
       <div>
-        <p class="font-semibold">Na banlist</p>
+        <p class="font-semibold">{t("player.inBanlist")}</p>
         {#if player.note}
           <p class="text-xs opacity-80">{player.note}</p>
         {/if}
@@ -112,7 +113,7 @@
     <div class="mt-3 flex items-start gap-2 text-sm text-warn">
       <ShieldQuestion size={16} class="mt-0.5 shrink-0" />
       <div>
-        <p class="font-semibold">Possível banido (nome parecido)</p>
+        <p class="font-semibold">{t("player.possibleBanned")}</p>
         {#if player.note}
           <p class="text-xs opacity-80">{player.note}</p>
         {/if}
@@ -130,7 +131,7 @@
       class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-border py-1.5 text-sm text-muted transition-colors hover:border-accent hover:text-accent"
     >
       <Ban size={15} />
-      Adicionar à banlist
+      {t("addBan.title")}
     </button>
   {/if}
 </div>

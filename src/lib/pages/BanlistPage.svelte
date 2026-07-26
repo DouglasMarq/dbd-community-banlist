@@ -3,6 +3,7 @@
   import { fade } from "svelte/transition";
   import { app, refreshBanlist, pushToast } from "../state.svelte";
   import { banlistRemove, banlistUpdateNote } from "../api";
+  import { t, dateLocale, fmtError } from "../i18n";
   import type { BanEntry } from "../types";
   import AddBanDialog from "../components/AddBanDialog.svelte";
   import {
@@ -47,7 +48,7 @@
       await refreshBanlist();
       editingKey = null;
     } catch (e) {
-      pushToast("error", String(e));
+      pushToast("error", fmtError(e));
     }
   }
 
@@ -64,9 +65,9 @@
       await banlistRemove(cmdKey(entry), entry.platform);
       await refreshBanlist();
       confirmRemoveKey = null;
-      pushToast("info", "Removido da banlist");
+      pushToast("info", t("toast.removed"));
     } catch (e) {
-      pushToast("error", String(e));
+      pushToast("error", fmtError(e));
     }
   }
 
@@ -80,8 +81,7 @@
     <div>
       <h2 class="text-xl font-bold">Banlist</h2>
       <p class="text-sm text-muted">
-        {app.banlist.length} jogador{app.banlist.length === 1 ? "" : "es"} na
-        lista
+        {t("banlist.count")(app.banlist.length)}
       </p>
     </div>
     <button
@@ -89,7 +89,7 @@
       class="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
     >
       <Plus size={16} />
-      Adicionar
+      {t("banlist.add")}
     </button>
   </header>
 
@@ -97,7 +97,7 @@
     <Search size={16} class="text-muted" />
     <input
       bind:value={search}
-      placeholder="Buscar por nome, SteamID ou nota..."
+      placeholder={t("banlist.searchPlaceholder")}
       class="flex-1 bg-transparent text-sm outline-none"
     />
   </div>
@@ -109,8 +109,8 @@
       <ListX size={36} />
       <p>
         {app.banlist.length === 0
-          ? "Banlist vazia. Adicione jogadores pelo lobby ou manualmente."
-          : "Nenhum resultado para a busca."}
+          ? t("banlist.empty")
+          : t("banlist.noResults")}
       </p>
     </div>
   {:else}
@@ -133,14 +133,14 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
               <p class="truncate font-semibold">
-                {entry.name || "Jogador desconhecido"}
+                {entry.name || t("common.unknownPlayer")}
               </p>
               {#if entry.platform === "other"}
                 <Globe size={13} class="shrink-0 text-muted" />
               {/if}
             </div>
             <p class="font-mono text-xs text-muted">
-              {entry.steam_id || "sem SteamID"}
+              {entry.steam_id || t("common.noSteamId")}
             </p>
           </div>
 
@@ -151,12 +151,12 @@
                   bind:value={editNote}
                   onkeydown={(e) => e.key === "Enter" && saveNote(entry)}
                   class="flex-1 rounded border border-border bg-surface-2 px-2 py-1 text-xs outline-none focus:border-accent"
-                  placeholder="Nota..."
+                  placeholder={t("banlist.notePlaceholder")}
                 />
                 <button
                   onclick={() => saveNote(entry)}
                   class="rounded p-1 text-ok hover:bg-surface-2"
-                  aria-label="Salvar nota"
+                  aria-label={t("banlist.saveNote")}
                 >
                   <Check size={15} />
                 </button>
@@ -165,16 +165,16 @@
               <button
                 onclick={() => startEdit(keyOf(entry), entry.note)}
                 class="flex w-full items-center gap-1 truncate text-left text-xs text-muted hover:text-text"
-                title="Editar nota"
+                title={t("banlist.editNote")}
               >
                 <Pencil size={11} class="shrink-0" />
-                {entry.note || "adicionar nota..."}
+                {entry.note || t("banlist.addNote")}
               </button>
             {/if}
           </div>
 
           <span class="w-20 text-right text-xs text-muted">
-            {new Date(entry.added_at * 1000).toLocaleDateString("pt-BR")}
+            {new Date(entry.added_at * 1000).toLocaleDateString(dateLocale())}
           </span>
 
           <button
@@ -184,8 +184,8 @@
               ? 'bg-accent text-white'
               : 'text-muted hover:bg-accent/10 hover:text-accent'}"
             title={confirmRemoveKey === keyOf(entry)
-              ? "Clique de novo para confirmar"
-              : "Remover"}
+              ? t("banlist.confirmRemove")
+              : t("banlist.remove")}
           >
             <Trash2 size={16} />
           </button>

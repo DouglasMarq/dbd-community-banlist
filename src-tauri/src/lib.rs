@@ -111,7 +111,7 @@ fn banlist_add(
         added
     };
     if !added {
-        return Err("Jogador já está na banlist".into());
+        return Err("err.banlist_duplicate".into());
     }
     emit_lobby_flags(&app);
     Ok(())
@@ -131,7 +131,7 @@ fn banlist_remove(app: AppHandle, key: String, platform: Platform) -> Result<(),
         removed
     };
     if !removed {
-        return Err("Jogador não encontrado na banlist".into());
+        return Err("err.banlist_not_found".into());
     }
     emit_lobby_flags(&app);
     Ok(())
@@ -156,7 +156,7 @@ fn banlist_update_note(
         updated
     };
     if !updated {
-        return Err("Jogador não encontrado na banlist".into());
+        return Err("err.banlist_not_found".into());
     }
     emit_lobby_flags(&app);
     Ok(())
@@ -307,7 +307,7 @@ async fn compute_lobby(app: &AppHandle) -> LobbyState {
         match result {
             Ok(Ok(players)) => ("ocr".to_string(), String::new(), players),
             Ok(Err(e)) => ("ocr".to_string(), e, vec![]),
-            Err(e) => ("ocr".to_string(), format!("falha na tarefa de OCR: {e}"), vec![]),
+            Err(e) => ("ocr".to_string(), format!("err.ocr_task|{e}"), vec![]),
         }
     } else if mock_mode {
         (

@@ -19,38 +19,38 @@ fn to_software_bitmap(img: &RgbaImage) -> Result<SoftwareBitmap, String> {
     let rgba = img.as_raw();
 
     let bitmap = SoftwareBitmap::Create(BitmapPixelFormat::Bgra8, w as i32, h as i32)
-        .map_err(|e| format!("falha ao criar SoftwareBitmap: {e}"))?;
+        .map_err(|e| format!("err.bitmap|SoftwareBitmap::Create: {e}"))?;
 
     {
         let bitmap_buffer = bitmap
             .LockBuffer(BitmapBufferAccessMode::Write)
-            .map_err(|e| format!("LockBuffer falhou: {e}"))?;
+            .map_err(|e| format!("err.bitmap|LockBuffer: {e}"))?;
         let reference = bitmap_buffer
             .CreateReference()
-            .map_err(|e| format!("CreateReference falhou: {e}"))?;
+            .map_err(|e| format!("err.bitmap|CreateReference: {e}"))?;
         let access: IMemoryBufferByteAccess = reference
             .cast()
-            .map_err(|e| format!("IMemoryBufferByteAccess falhou: {e}"))?;
+            .map_err(|e| format!("err.bitmap|IMemoryBufferByteAccess: {e}"))?;
 
         let mut ptr = std::ptr::null_mut::<u8>();
         let mut capacity = 0u32;
         unsafe {
             access
                 .GetBuffer(&mut ptr, &mut capacity)
-                .map_err(|e| format!("GetBuffer falhou: {e}"))?;
+                .map_err(|e| format!("err.bitmap|GetBuffer: {e}"))?;
         }
         if ptr.is_null() {
-            return Err("buffer do SoftwareBitmap nulo".into());
+            return Err("err.bitmap|null buffer".into());
         }
 
         let desc = bitmap_buffer
             .GetPlaneDescription(0)
-            .map_err(|e| format!("GetPlaneDescription falhou: {e}"))?;
+            .map_err(|e| format!("err.bitmap|GetPlaneDescription: {e}"))?;
         let stride = desc.Stride as usize;
         let row_bytes = (w * 4) as usize;
         let needed = desc.StartIndex as usize + (h as usize - 1) * stride + row_bytes;
         if needed > capacity as usize {
-            return Err("buffer do SoftwareBitmap menor que o esperado".into());
+            return Err("err.bitmap|buffer too small".into());
         }
 
         for row in 0..h as usize {
@@ -75,7 +75,7 @@ fn ocr_engine() -> Result<OcrEngine, String> {
         return Ok(e.clone());
     }
     let created = OcrEngine::TryCreateFromUserProfileLanguages()
-        .map_err(|e| format!("OCR indisponível (idiomas do perfil): {e}"))?;
+        .map_err(|e| format!("err.ocr_unavailable|{e}"))?;
     Ok(ENGINE.get_or_init(|| created.clone()).clone())
 }
 
@@ -104,9 +104,9 @@ pub fn recognize(img: &RgbaImage) -> Result<Vec<OcrLineBox>, String> {
         let _guard = OCR_LOCK.lock().map_err(|e| e.to_string())?;
         engine
             .RecognizeAsync(&bitmap)
-            .map_err(|e| format!("falha ao iniciar OCR: {e}"))?
+            .map_err(|e| format!("err.ocr_start|{e}"))?
             .get()
-            .map_err(|e| format!("falha no OCR: {e}"))?
+            .map_err(|e| format!("err.ocr_failed|{e}"))?
     };
 
     let lines = result.Lines().map_err(|e| e.to_string())?;

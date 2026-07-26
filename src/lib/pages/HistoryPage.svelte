@@ -3,6 +3,7 @@
   import { slide } from "svelte/transition";
   import { pushToast } from "../state.svelte";
   import { historyList, historyClear } from "../api";
+  import { t, dateLocale } from "../i18n";
   import type {
     BanPrefill,
     HistoryMatch,
@@ -23,7 +24,7 @@
     try {
       matches = await historyList();
     } catch (e) {
-      pushToast("error", `Falha ao carregar histórico: ${e}`);
+      pushToast("error", t("toast.historyLoadFailed")(e));
     } finally {
       loading = false;
     }
@@ -53,7 +54,7 @@
     m.players.filter((p) => p.match_kind === "exact").length;
 
   function formatMatchDate(ts: number): string {
-    return new Date(ts * 1000).toLocaleString("pt-BR", {
+    return new Date(ts * 1000).toLocaleString(dateLocale(), {
       day: "2-digit",
       month: "2-digit",
       hour: "2-digit",
@@ -71,9 +72,9 @@
     try {
       await historyClear();
       matches = [];
-      pushToast("success", "Histórico limpo");
+      pushToast("success", t("toast.historyCleared"));
     } catch (e) {
-      pushToast("error", `Falha ao limpar histórico: ${e}`);
+      pushToast("error", t("toast.historyClearFailed")(e));
     }
   }
 </script>
@@ -81,10 +82,9 @@
 <div class="mx-auto max-w-4xl">
   <header class="mb-5 flex items-center justify-between">
     <div>
-      <h2 class="text-xl font-bold">Histórico</h2>
+      <h2 class="text-xl font-bold">{t("history.title")}</h2>
       <p class="text-sm text-muted">
-        Jogadores vistos nos últimos lobbies — banimentos podem ser feitos aqui,
-        no pós-jogo.
+        {t("history.subtitle")}
       </p>
     </div>
     {#if matches.length > 0}
@@ -93,7 +93,7 @@
         class="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted transition-colors hover:border-accent hover:text-accent"
       >
         <Trash2 size={15} />
-        {confirmClear ? "Confirmar limpeza?" : "Limpar histórico"}
+        {confirmClear ? t("history.confirmClear") : t("history.clear")}
       </button>
     {/if}
   </header>
@@ -103,17 +103,16 @@
       class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-muted"
     >
       <LoaderCircle size={36} class="animate-spin" />
-      <p>Carregando histórico...</p>
+      <p>{t("history.loading")}</p>
     </div>
   {:else if matches.length === 0}
     <div
       class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-muted"
     >
       <History size={36} />
-      <p>Nenhum lobby registrado ainda.</p>
+      <p>{t("history.empty")}</p>
       <p class="max-w-md text-center text-xs">
-        Com o OCR ligado, os jogadores de cada lobby ficam guardados aqui por
-        30 dias — mesmo quem saiu antes da partida começar.
+        {t("history.emptyHint")}
       </p>
     </div>
   {:else}
@@ -125,14 +124,14 @@
               {formatMatchDate(m.started_at)}
             </h3>
             <span class="text-xs text-muted">
-              {m.players.length} jogador{m.players.length > 1 ? "es" : ""}
+              {t("history.playerCount")(m.players.length)}
             </span>
             {#if bannedIn(m) > 0}
               <span
                 class="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent"
               >
                 <ShieldX size={12} />
-                {bannedIn(m)} banido{bannedIn(m) > 1 ? "s" : ""}
+                {t("history.bannedCount")(bannedIn(m))}
               </span>
             {/if}
           </div>

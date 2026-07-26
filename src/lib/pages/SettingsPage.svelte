@@ -5,6 +5,7 @@
   import { app, pushToast } from "../state.svelte";
   import { getSettings, saveSettings } from "../api";
   import { updater, checkForUpdates } from "../updater.svelte";
+  import { t, fmtError } from "../i18n";
   import type { Settings } from "../types";
   import { Save, LoaderCircle, Info, RefreshCw } from "lucide-svelte";
 
@@ -18,7 +19,7 @@
       const s = await getSettings();
       if (JSON.stringify(form) === untouched) form = s;
     } catch (e) {
-      pushToast("error", `Falha ao carregar configurações: ${e}`);
+      pushToast("error", t("toast.settingsLoadFailed")(e));
     }
     currentVersion = await getVersion().catch(() => "");
   });
@@ -32,9 +33,9 @@
       );
       await saveSettings({ ...form });
       app.settings = { ...form };
-      pushToast("success", "Configurações salvas");
+      pushToast("success", t("toast.settingsSaved"));
     } catch (e) {
-      pushToast("error", String(e));
+      pushToast("error", fmtError(e));
     } finally {
       saving = false;
     }
@@ -43,17 +44,33 @@
 
 <div class="mx-auto max-w-2xl">
   <header class="mb-5">
-    <h2 class="text-xl font-bold">Configurações</h2>
-    <p class="text-sm text-muted">Steam API, provedor de lobby e alertas</p>
+    <h2 class="text-xl font-bold">{t("settings.title")}</h2>
+    <p class="text-sm text-muted">{t("settings.subtitle")}</p>
   </header>
 
   <div class="space-y-6">
     <section class="rounded-xl border border-border bg-surface p-5">
-      <h3 class="mb-1 font-semibold">Steam Web API</h3>
+      <h3 class="mb-1 font-semibold">{t("settings.language")}</h3>
       <p class="mb-3 text-xs text-muted">
-        Usada para buscar nick/avatar atualizados das entradas Steam da
-        banlist e para adicionar manualmente por SteamID/URL. Gere sua chave
-        em
+        {t("settings.languageHelp")}
+      </p>
+      <label class="sr-only" for="language">{t("settings.language")}</label>
+      <select
+        id="language"
+        bind:value={form.language}
+        class="w-48 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm outline-none focus:border-accent"
+      >
+        <option value="auto">{t("settings.languageAuto")}</option>
+        <option value="pt">Português</option>
+        <option value="en">English</option>
+      </select>
+    </section>
+
+    <section class="rounded-xl border border-border bg-surface p-5">
+      <h3 class="mb-1 font-semibold">{t("settings.steamApi")}</h3>
+      <p class="mb-3 text-xs text-muted">
+        {t("settings.steamApiHelp")}
+        {t("settings.steamApiKeyGen")}
         <span class="font-mono text-text">steamcommunity.com/dev/apikey</span>
       </p>
       <label class="mb-1 block text-xs text-muted" for="api-key">
@@ -69,7 +86,7 @@
 
       <div class="mt-4">
         <label class="mb-1 block text-xs text-muted" for="session-cookie">
-          Cookie steamLoginSecure (opcional — fallback da resolução de SteamID)
+          {t("settings.cookieLabel")}
         </label>
         <input
           id="session-cookie"
@@ -79,24 +96,22 @@
           class="w-full rounded-lg border border-border bg-surface-2 px-3 py-2 font-mono text-sm outline-none focus:border-accent"
         />
         <p class="mt-1 text-xs text-muted">
-          O app primeiro tenta resolver o SteamID pelo palpite de vanity
-          (anônimo, sem cookie). Se falhar, usa este cookie na busca de
-          usuários do steamcommunity. Como obter: steamcommunity.com logado →
-          F12 → Application → Cookies → copie o valor de
-          <span class="font-mono text-text">steamLoginSecure</span>. Fica
-          salvo só localmente e é enviado apenas ao steamcommunity.com.
+          {t("settings.cookieHelp1")}
+          <span class="font-mono text-text">steamLoginSecure</span>{t(
+            "settings.cookieHelp2",
+          )}
         </p>
       </div>
     </section>
 
     <section class="rounded-xl border border-border bg-surface p-5">
-      <h3 class="mb-3 font-semibold">Provedor de lobby</h3>
+      <h3 class="mb-3 font-semibold">{t("settings.lobbyProvider")}</h3>
 
       <div class="mb-4 flex items-center justify-between gap-4">
         <div>
-          <p class="text-sm">OCR (leitura de tela)</p>
+          <p class="text-sm">{t("settings.ocr")}</p>
           <p class="text-xs text-muted">
-            Lê os nomes do lobby com o OCR nativo do Windows
+            {t("settings.ocrHelp")}
           </p>
         </div>
         <Switch.Root
@@ -111,9 +126,9 @@
 
       <div class="flex items-center justify-between gap-4">
         <div>
-          <p class="text-sm">Modo mock (simulado)</p>
+          <p class="text-sm">{t("settings.mock")}</p>
           <p class="text-xs text-muted">
-            Simula um lobby rotativo (usado quando o OCR está desligado)
+            {t("settings.mockHelp")}
           </p>
         </div>
         <Switch.Root
@@ -132,21 +147,18 @@
         >
           <Info size={14} class="mt-0.5 shrink-0" />
           <p>
-            O scan roda só com o DBD aberto e visível (não minimizado).
-            Jogadores em modo anônimo (nome igual ao do personagem) são
-            ignorados. A correspondência é por nome — SteamID só existe para
-            entradas adicionadas manualmente.
+            {t("settings.ocrInfo")}
           </p>
         </div>
       {/if}
     </section>
 
     <section class="rounded-xl border border-border bg-surface p-5">
-      <h3 class="mb-3 font-semibold">Monitoramento</h3>
+      <h3 class="mb-3 font-semibold">{t("settings.monitoring")}</h3>
 
       <div class="mb-4">
         <label class="mb-1 block text-xs text-muted" for="poll-interval">
-          Intervalo de verificação do lobby/OCR (segundos, mín. 2)
+          {t("settings.pollInterval")}
         </label>
         <input
           id="poll-interval"
@@ -160,9 +172,9 @@
 
       <div class="flex items-center justify-between gap-4">
         <div>
-          <p class="text-sm">Som de alerta</p>
+          <p class="text-sm">{t("settings.alertSound")}</p>
           <p class="text-xs text-muted">
-            Toca quando um banido é detectado no lobby
+            {t("settings.alertSoundHelp")}
           </p>
         </div>
         <Switch.Root
@@ -177,11 +189,12 @@
     </section>
 
     <section class="rounded-xl border border-border bg-surface p-5">
-      <h3 class="mb-1 font-semibold">Atualizações</h3>
+      <h3 class="mb-1 font-semibold">{t("settings.updates")}</h3>
       <p class="mb-3 text-xs text-muted">
-        O app verifica automaticamente a cada 1 hora
+        {t("settings.updatesHelp")}
         {#if currentVersion}
-          · versão atual: <span class="font-mono text-text">{currentVersion}</span>
+          · {t("settings.currentVersion")}
+          <span class="font-mono text-text">{currentVersion}</span>
         {/if}
       </p>
       <button
@@ -191,10 +204,10 @@
       >
         {#if updater.checking}
           <LoaderCircle size={15} class="animate-spin" />
-          Verificando...
+          {t("settings.checking")}
         {:else}
           <RefreshCw size={15} />
-          Verificar agora
+          {t("settings.checkNow")}
         {/if}
       </button>
     </section>
@@ -209,7 +222,7 @@
       {:else}
         <Save size={16} />
       {/if}
-      Salvar
+      {t("settings.save")}
     </button>
   </div>
 </div>

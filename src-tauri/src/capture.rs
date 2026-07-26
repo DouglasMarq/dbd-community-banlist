@@ -26,13 +26,13 @@ fn cached_screens() -> Result<Vec<Screen>, String> {
     if let Some(screens) = cache.as_ref() {
         return Ok(screens.clone());
     }
-    let screens = Screen::all().map_err(|e| format!("falha ao listar telas: {e}"))?;
+    let screens = Screen::all().map_err(|e| format!("err.list_screens|{e}"))?;
     *cache = Some(screens.clone());
     Ok(screens)
 }
 
 fn refresh_screens() -> Result<Vec<Screen>, String> {
-    let screens = Screen::all().map_err(|e| format!("falha ao listar telas: {e}"))?;
+    let screens = Screen::all().map_err(|e| format!("err.list_screens|{e}"))?;
     if let Ok(mut cache) = SCREEN_CACHE.lock() {
         *cache = Some(screens.clone());
     }
@@ -95,7 +95,7 @@ pub fn window_client_rect(hwnd: HWND) -> Option<(i32, i32, u32, u32)> {
 
 pub fn capture_dbd_window(pid: u32) -> Result<RgbaImage, String> {
     let hwnd = find_window_by_pid(pid)
-        .ok_or("janela do DBD não encontrada (o jogo está minimizado?)")?;
+        .ok_or("err.window_not_found")?;
 
     if WGC_FAILURES.load(Ordering::Relaxed) < WGC_MAX_FAILURES {
         match capture_window_wgc(hwnd) {
@@ -115,9 +115,9 @@ pub fn capture_dbd_window(pid: u32) -> Result<RgbaImage, String> {
     }
 
     let (wx, wy, ww, wh) =
-        window_client_rect(hwnd).ok_or("falha ao obter dimensões da janela do DBD")?;
+        window_client_rect(hwnd).ok_or("err.window_rect")?;
     if ww < 100 || wh < 100 {
-        return Err(format!("janela do DBD pequena demais ({ww}x{wh})"));
+        return Err(format!("err.window_too_small|{ww}x{wh}"));
     }
 
     match capture_window_area(&cached_screens()?, wx, wy, ww, wh) {
@@ -154,13 +154,13 @@ impl GraphicsCaptureApiHandler for OneShot {
         let result = (|| {
             let buf = frame
                 .buffer_without_title_bar()
-                .map_err(|e| format!("frame WGC: {e}"))?;
+                .map_err(|e| format!("err.capture|frame WGC: {e}"))?;
             let (w, h) = (buf.width(), buf.height());
             let mut owned = Vec::new();
             let data = buf.as_nopadding_buffer(&mut owned);
             RgbaImage::from_raw(w, h, data.to_vec())
                 .filter(|img| img.width() >= 100 && img.height() >= 100)
-                .ok_or_else(|| format!("frame WGC com dimensões inválidas ({w}x{h})"))
+                .ok_or_else(|| format!("err.capture|invalid WGC frame ({w}x{h})"))
         })();
         if let Ok(mut guard) = self.tx.lock() {
             if let Some(tx) = guard.take() {
@@ -174,7 +174,7 @@ impl GraphicsCaptureApiHandler for OneShot {
 
 fn capture_window_wgc(hwnd: HWND) -> Result<RgbaImage, String> {
     if unsafe { IsIconic(hwnd) }.as_bool() {
-        return Err("janela do DBD minimizada".into());
+        return Err("err.window_minimized".into());
     }
     let (tx, rx) = mpsc::channel();
     let settings = Settings::new(
@@ -191,10 +191,10 @@ fn capture_window_wgc(hwnd: HWND) -> Result<RgbaImage, String> {
     match rx.recv_timeout(Duration::from_secs(3)) {
         Ok(result) => match session.join() {
             Ok(Ok(())) => result,
-            Ok(Err(e)) => Err(format!("sessão WGC: {e}")),
-            Err(_) => Err("thread da sessão WGC panicou".into()),
+            Ok(Err(e)) => Err(format!("err.capture|WGC session: {e}")),
+            Err(_) => Err("err.capture|WGC thread panicked".into()),
         },
-        Err(_) => Err("timeout na captura WGC (janela sem frames)".into()),
+        Err(_) => Err("err.capture_timeout".into()),
     }
 }
 
@@ -215,14 +215,14 @@ fn capture_window_area(
         })
         .max_by_key(|(_, area)| *area)
         .map(|(s, _)| s)
-        .ok_or("janela do DBD fora de qualquer tela")?;
+        .ok_or("err.window_offscreen")?;
 
     let d = &screen.display_info;
     let shot = screen
         .capture_area(wx - d.x, wy - d.y, ww, wh)
-        .map_err(|e| format!("falha ao capturar área da janela: {e}"))?;
+        .map_err(|e| format!("err.capture|{e}"))?;
     if shot.width() < 100 || shot.height() < 100 {
-        return Err("recorte da janela fora da tela".into());
+        return Err("err.capture_offscreen".into());
     }
     Ok(shot)
 }

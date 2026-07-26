@@ -2,6 +2,7 @@
   import { slide } from "svelte/transition";
   import { app } from "../state.svelte";
   import type { BanPrefill } from "../types";
+  import { t, dateLocale, fmtError } from "../i18n";
   import PlayerCard from "../components/PlayerCard.svelte";
   import AddBanDialog from "../components/AddBanDialog.svelte";
   import { Gamepad2, TriangleAlert, LoaderCircle } from "lucide-svelte";
@@ -24,7 +25,7 @@
   );
   const lastUpdate = $derived(
     app.lobby.last_update
-      ? new Date(app.lobby.last_update * 1000).toLocaleTimeString("pt-BR")
+      ? new Date(app.lobby.last_update * 1000).toLocaleTimeString(dateLocale())
       : "—",
   );
 
@@ -37,16 +38,16 @@
 <div class="mx-auto max-w-4xl">
   <header class="mb-5 flex items-center justify-between">
     <div>
-      <h2 class="text-xl font-bold">Lobby atual</h2>
+      <h2 class="text-xl font-bold">{t("lobby.title")}</h2>
       <p class="text-sm text-muted">
-        Última verificação: {lastUpdate}
+        {t("lobby.lastCheck")} {lastUpdate}
       </p>
     </div>
     <div
       class="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm"
     >
       <Gamepad2 size={16} class={app.lobby.dbd_running ? "text-ok" : "text-muted"} />
-      {app.lobby.dbd_running ? "DBD em execução" : "DBD não detectado"}
+      {app.lobby.dbd_running ? t("lobby.dbdRunning") : t("lobby.dbdNotDetected")}
     </div>
   </header>
 
@@ -58,11 +59,7 @@
       <TriangleAlert size={20} class="mt-0.5 shrink-0 text-accent" />
       <div>
         <p class="font-bold text-accent">
-          Atenção: {exactPlayers.length} jogador{exactPlayers.length > 1
-            ? "es"
-            : ""} da sua banlist {exactPlayers.length > 1
-            ? "estão"
-            : "está"} no lobby!
+          {t("lobby.bannedAlert")(exactPlayers.length)}
         </p>
         <p class="text-sm text-accent/80">
           {exactPlayers.map((p) => p.name).join(", ")}
@@ -79,13 +76,12 @@
       <TriangleAlert size={20} class="mt-0.5 shrink-0 text-warn" />
       <div>
         <p class="font-bold text-warn">
-          {possiblePlayers.length} possível{possiblePlayers.length > 1
-            ? "is"
-            : ""} banido{possiblePlayers.length > 1 ? "s" : ""} (nome parecido)
+          {t("lobby.possibleAlert")(possiblePlayers.length)}
         </p>
         <p class="text-sm text-warn/80">
-          {possiblePlayers.map((p) => p.name).join(", ")} — confirme antes de
-          agir.
+          {possiblePlayers.map((p) => p.name).join(", ")} — {t(
+            "lobby.possibleConfirm",
+          )}
         </p>
       </div>
     </div>
@@ -96,16 +92,16 @@
       class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-muted"
     >
       <Gamepad2 size={36} />
-      <p>Abra o Dead by Daylight para verificar o lobby.</p>
+      <p>{t("lobby.openDbd")}</p>
     </div>
   {:else if app.lobby.provider === "none"}
     <div
       class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-muted"
     >
       <Gamepad2 size={36} />
-      <p>Nenhum provedor de lobby ativo.</p>
+      <p>{t("lobby.noProvider")}</p>
       <p class="max-w-md text-center text-xs">
-        Ative o OCR ou o modo mock nas Configurações para verificar o lobby.
+        {t("lobby.noProviderHint")}
       </p>
     </div>
   {:else if app.lobby.provider_detail && sortedPlayers.length === 0}
@@ -113,9 +109,9 @@
       class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-warn/50 py-16 text-warn"
     >
       <TriangleAlert size={36} />
-      <p>Falha na leitura do lobby</p>
+      <p>{t("lobby.readFailed")}</p>
       <p class="max-w-md text-center text-xs text-muted">
-        {app.lobby.provider_detail}
+        {fmtError(app.lobby.provider_detail)}
       </p>
     </div>
   {:else if sortedPlayers.length === 0}
@@ -123,10 +119,9 @@
       class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-muted"
     >
       <LoaderCircle size={36} class="animate-spin" />
-      <p>Aguardando jogadores no lobby...</p>
+      <p>{t("lobby.waiting")}</p>
       <p class="text-xs">
-        (o scan OCR reconhece apenas a tela de lobby — em partida/menu o
-        resultado é vazio)
+        {t("lobby.waitingHint")}
       </p>
     </div>
   {:else}

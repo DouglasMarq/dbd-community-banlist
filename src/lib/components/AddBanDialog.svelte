@@ -3,6 +3,7 @@
   import type { BanPrefill } from "../types";
   import { resolveSteamProfile, banlistAdd } from "../api";
   import { refreshBanlist, pushToast } from "../state.svelte";
+  import { t, fmtError } from "../i18n";
   import { Search, LoaderCircle } from "lucide-svelte";
 
   let {
@@ -49,7 +50,7 @@
       };
     } catch (e) {
       if (!isCurrent(seq)) return;
-      error = String(e);
+      error = fmtError(e);
       profile = null;
     } finally {
       if (seq === requestSeq) loading = false;
@@ -71,10 +72,10 @@
       );
       void refreshBanlist().catch(() => {});
       if (!isCurrent(seq)) return;
-      pushToast("success", `${profile.name || profile.steam_id} banido`);
+      pushToast("success", t("toast.banned")(profile.name || profile.steam_id));
       open = false;
     } catch (e) {
-      if (isCurrent(seq)) error = String(e);
+      if (isCurrent(seq)) error = fmtError(e);
     } finally {
       if (seq === requestSeq) loading = false;
     }
@@ -88,20 +89,20 @@
       class="fixed left-1/2 top-1/2 z-50 w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-surface p-6 shadow-2xl"
     >
       <Dialog.Title class="mb-4 text-lg font-bold">
-        Adicionar à banlist
+        {t("addBan.title")}
       </Dialog.Title>
 
       {#if !prefill}
         <div class="mb-4">
           <label class="mb-1 block text-xs text-muted" for="steam-input">
-            SteamID64, URL do perfil ou vanity (requer API key)
+            {t("addBan.inputLabel")}
           </label>
           <div class="flex gap-2">
             <input
               id="steam-input"
               bind:value={input}
               onkeydown={(e) => e.key === "Enter" && buscar()}
-              placeholder="76561198... ou steamcommunity.com/id/..."
+              placeholder={t("addBan.inputPlaceholder")}
               class="flex-1 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm outline-none focus:border-accent"
             />
             <button
@@ -114,12 +115,11 @@
               {:else}
                 <Search size={15} />
               {/if}
-              Buscar
+              {t("addBan.search")}
             </button>
           </div>
           <p class="mt-1 text-xs text-muted">
-            Jogadores de outras plataformas (globinho) só podem ser banidos a
-            partir do lobby, pelo nome.
+            {t("addBan.platformHint")}
           </p>
         </div>
       {/if}
@@ -139,12 +139,12 @@
           {/if}
           <div class="min-w-0">
             <p class="truncate font-semibold">
-              {profile.name || "Jogador desconhecido"}
+              {profile.name || t("common.unknownPlayer")}
             </p>
             <p class="font-mono text-xs text-muted">
-              {profile.steam_id || "sem SteamID"} · {profile.platform ===
+              {profile.steam_id || t("common.noSteamId")} · {profile.platform ===
               "other"
-                ? "externo"
+                ? t("common.external")
                 : "Steam"}
             </p>
           </div>
@@ -152,13 +152,13 @@
 
         <div class="mb-4">
           <label class="mb-1 block text-xs text-muted" for="note-input">
-            Nota (opcional)
+            {t("addBan.noteLabel")}
           </label>
           <textarea
             id="note-input"
             bind:value={note}
             rows="2"
-            placeholder="Ex.: facecamper, tóxico no chat..."
+            placeholder={t("addBan.notePlaceholder")}
             class="w-full resize-none rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm outline-none focus:border-accent"
           ></textarea>
         </div>
@@ -174,14 +174,14 @@
         <Dialog.Close
           class="rounded-lg px-4 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
         >
-          Cancelar
+          {t("common.cancel")}
         </Dialog.Close>
         <button
           onclick={confirmar}
           disabled={!profile || loading}
           class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-40"
         >
-          Banir
+          {t("addBan.ban")}
         </button>
       </div>
     </Dialog.Content>

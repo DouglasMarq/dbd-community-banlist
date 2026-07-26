@@ -66,8 +66,8 @@ impl Banlist {
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         let tmp = temp_path(path);
-        fs::write(&tmp, json).map_err(|e| format!("falha ao salvar banlist: {e}"))?;
-        fs::rename(&tmp, path).map_err(|e| format!("falha ao salvar banlist: {e}"))
+        fs::write(&tmp, json).map_err(|e| format!("err.banlist_save|{e}"))?;
+        fs::rename(&tmp, path).map_err(|e| format!("err.banlist_save|{e}"))
     }
 
     pub fn find(&self, steam_id: &str) -> Option<&BanEntry> {

@@ -20,6 +20,7 @@ export const app = $state({
     ocr_enabled: true,
     poll_interval_secs: 5,
     alert_sound: true,
+    language: "auto",
   } as Settings,
 });
 

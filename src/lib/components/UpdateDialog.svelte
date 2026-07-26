@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Dialog } from "bits-ui";
   import { updater, installUpdate, declineUpdate } from "../updater.svelte";
+  import { t } from "../i18n";
   import { Download, LoaderCircle } from "lucide-svelte";
 
   function onOpenChange(open: boolean) {
@@ -15,11 +16,12 @@
       class="fixed left-1/2 top-1/2 z-50 w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-surface p-6 shadow-2xl"
     >
       <Dialog.Title class="mb-2 text-lg font-bold">
-        Atualização disponível
+        {t("update.title")}
       </Dialog.Title>
       <Dialog.Description class="mb-4 text-sm text-muted">
-        A versão <span class="font-semibold text-text">{updater.version}</span>
-        está disponível. Deseja instalar agora? O app será reiniciado.
+        {t("update.available1")}
+        <span class="font-semibold text-text">{updater.version}</span>
+        {t("update.available2")}
       </Dialog.Description>
 
       {#if updater.notes}
@@ -40,8 +42,8 @@
           </div>
           <p class="mt-2 text-center text-xs text-muted">
             {updater.progress < 100
-              ? `Baixando... ${updater.progress}%`
-              : "Instalando..."}
+              ? t("update.downloading")(updater.progress)
+              : t("update.installing")}
           </p>
         </div>
       {/if}
@@ -52,7 +54,7 @@
           disabled={updater.installing}
           class="rounded-lg px-4 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40"
         >
-          Agora não
+          {t("update.notNow")}
         </button>
         <button
           onclick={installUpdate}
@@ -64,7 +66,7 @@
           {:else}
             <Download size={15} />
           {/if}
-          Atualizar agora
+          {t("update.now")}
         </button>
       </div>
     </Dialog.Content>

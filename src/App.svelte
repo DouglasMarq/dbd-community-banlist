@@ -8,6 +8,7 @@
     onLobbyUpdate,
     requestAttention,
   } from "./lib/api";
+  import { t, dateLocale } from "./lib/i18n";
   import { playAlertSound } from "./lib/sound";
   import type { LobbyPlayer } from "./lib/types";
   import Sidebar from "./lib/components/Sidebar.svelte";
@@ -27,6 +28,10 @@
   let absentExact = new Map<string, number>();
   let absentPossible = new Map<string, number>();
   const MAX_ABSENT_TICKS = 5;
+
+  $effect(() => {
+    document.documentElement.lang = dateLocale();
+  });
 
   function pruneAlerted(
     alerted: Set<string>,
@@ -67,14 +72,14 @@
 
         if (newExact.length > 0) {
           const names = newExact.map((p) => p.name).join(", ");
-          pushToast("warn", `Banido no lobby: ${names}`);
+          pushToast("warn", t("toast.bannedInLobby")(names));
           if (app.settings.alert_sound) playAlertSound();
           requestAttention();
           app.page = "lobby";
         }
         if (newPossible.length > 0) {
           const names = newPossible.map((p) => p.name).join(", ");
-          pushToast("info", `Possível banido no lobby (nome parecido): ${names}`);
+          pushToast("info", t("toast.possibleInLobby")(names));
         }
 
         newExact.forEach((p) => alertedExact.add(keyOf(p)));
@@ -96,7 +101,7 @@
         if (fetched.last_update >= app.lobby.last_update) app.lobby = fetched;
         await refreshBanlist();
       } catch (e) {
-        pushToast("error", `Falha ao carregar dados: ${e}`);
+        pushToast("error", t("toast.loadFailed")(e));
       }
     })();
 

@@ -61,6 +61,7 @@ export interface Settings {
   ocr_enabled: boolean;
   poll_interval_secs: number;
   alert_sound: boolean;
+  language: string;
 }
 
 export interface SteamProfile {

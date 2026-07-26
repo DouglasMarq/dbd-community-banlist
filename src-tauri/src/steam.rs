@@ -44,7 +44,7 @@ pub enum SteamIdInput {
 pub fn parse_input(input: &str) -> Result<SteamIdInput, String> {
     let s = input.trim();
     if s.is_empty() {
-        return Err("Entrada vazia".into());
+        return Err("err.input_empty".into());
     }
 
     if let Some(pos) = s.find("steamcommunity.com/") {
@@ -52,18 +52,18 @@ pub fn parse_input(input: &str) -> Result<SteamIdInput, String> {
         let mut parts = rest.split('/').filter(|p| !p.is_empty());
         match parts.next() {
             Some("profiles") => {
-                let segment = parts.next().ok_or("URL de perfil inválida")?;
+                let segment = parts.next().ok_or("err.bad_profile_url")?;
                 let id: String = segment.chars().take_while(|c| c.is_ascii_digit()).collect();
                 if id.len() == 17 {
                     return Ok(SteamIdInput::Id(id));
                 }
-                return Err("URL de perfil inválida".into());
+                return Err("err.bad_profile_url".into());
             }
             Some("id") => {
-                let vanity = parts.next().ok_or("URL de perfil inválida")?;
+                let vanity = parts.next().ok_or("err.bad_profile_url")?;
                 return Ok(SteamIdInput::Vanity(vanity.to_string()));
             }
-            _ => return Err("URL da Steam não reconhecida".into()),
+            _ => return Err("err.unknown_steam_url".into()),
         }
     }
 
@@ -71,7 +71,7 @@ pub fn parse_input(input: &str) -> Result<SteamIdInput, String> {
         if s.len() == 17 && s.starts_with("7656") {
             return Ok(SteamIdInput::Id(s.to_string()));
         }
-        return Err("SteamID64 deve ter 17 dígitos e começar com 7656".into());
+        return Err("err.bad_steamid64".into());
     }
 
     if s
@@ -81,7 +81,7 @@ pub fn parse_input(input: &str) -> Result<SteamIdInput, String> {
         return Ok(SteamIdInput::Vanity(s.to_string()));
     }
 
-    Err("Formato inválido. Use SteamID64, URL do perfil ou vanity.".into())
+    Err("err.bad_input_format".into())
 }
 
 pub async fn resolve_vanity(client: &Client, key: &str, vanity: &str) -> Result<String, String> {
@@ -91,10 +91,10 @@ pub async fn resolve_vanity(client: &Client, key: &str, vanity: &str) -> Result<
         .query(&[("key", key), ("vanityurl", vanity)])
         .send()
         .await
-        .map_err(|e| format!("falha na requisição à Steam: {e}"))?
+        .map_err(|e| format!("err.steam_request|{e}"))?
         .json()
         .await
-        .map_err(|e| format!("resposta inválida da Steam: {e}"))?;
+        .map_err(|e| format!("err.steam_response|{e}"))?;
 
     match resp.response {
         VanityResult {
@@ -104,8 +104,8 @@ pub async fn resolve_vanity(client: &Client, key: &str, vanity: &str) -> Result<
         } => Ok(id),
         VanityResult {
             message: Some(msg), ..
-        } => Err(format!("Steam: {msg}")),
-        _ => Err("Perfil não encontrado".into()),
+        } => Err(format!("err.steam_api|{msg}")),
+        _ => Err("err.profile_not_found".into()),
     }
 }
 
@@ -125,13 +125,13 @@ pub async fn get_summaries(
             .query(&[("key", key), ("steamids", &chunk.join(","))])
             .send()
             .await
-            .map_err(|e| format!("falha na requisição à Steam: {e}"))?
+            .map_err(|e| format!("err.steam_request|{e}"))?
             .json()
             .await
-            .map_err(|e| format!("resposta inválida da Steam: {e}"))?;
+            .map_err(|e| format!("err.steam_response|{e}"))?;
         out.extend(resp.response.players.into_iter().map(|p| SteamProfile {
             steam_id: p.steamid,
-            name: p.personaname.unwrap_or_else(|| "Desconhecido".to_string()),
+            name: p.personaname.unwrap_or_default(),
             avatar_url: p.avatarfull.unwrap_or_default(),
             profile_url: p.profileurl.unwrap_or_default(),
         }));
@@ -215,9 +215,8 @@ fn extract_xml_tag(xml: &str, re: &Regex) -> Option<String> {
 
 pub fn parse_profile_xml(xml: &str, profile_url: &str) -> Result<SteamProfile, String> {
     let steam_id = extract_xml_tag(xml, &RE_TAG_STEAMID64)
-        .ok_or_else(|| "perfil não encontrado ou indisponível".to_string())?;
-    let name =
-        extract_xml_tag(xml, &RE_TAG_STEAMID).unwrap_or_else(|| "Desconhecido".to_string());
+        .ok_or_else(|| "err.profile_not_found".to_string())?;
+    let name = extract_xml_tag(xml, &RE_TAG_STEAMID).unwrap_or_default();
     let avatar_url = extract_xml_tag(xml, &RE_TAG_AVATAR_FULL).unwrap_or_default();
     Ok(SteamProfile {
         steam_id,
@@ -243,10 +242,10 @@ pub async fn resolve_profile_xml(
         )
         .send()
         .await
-        .map_err(|e| format!("falha na requisição: {e}"))?
+        .map_err(|e| format!("err.request|{e}"))?
         .text()
         .await
-        .map_err(|e| format!("falha ao ler resposta: {e}"))?;
+        .map_err(|e| format!("err.response_read|{e}"))?;
 
     let profile_url = url.trim_end_matches("/?xml=1").to_string();
     parse_profile_xml(&xml, &profile_url)
@@ -566,16 +565,16 @@ pub async fn search_users(
         )
         .send()
         .await
-        .map_err(|e| format!("falha na busca do steamcommunity: {e}"))?;
+        .map_err(|e| format!("err.search_request|{e}"))?;
 
     if !resp.status().is_success() {
-        return Err(format!("steamcommunity respondeu {}", resp.status()));
+        return Err(format!("err.search_status|{}", resp.status()));
     }
 
     let html = resp
         .text()
         .await
-        .map_err(|e| format!("falha ao ler resposta: {e}"))?;
+        .map_err(|e| format!("err.response_read|{e}"))?;
 
     Ok(parse_search_results(&html))
 }

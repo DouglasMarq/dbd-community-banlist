@@ -1,14 +1,15 @@
 <script lang="ts">
   import { app } from "../state.svelte";
   import type { Page } from "../state.svelte";
+  import { t } from "../i18n";
   import { ShieldAlert, Users, History, ListX, Settings } from "lucide-svelte";
 
-  const items: { id: Page; label: string; icon: typeof Users }[] = [
-    { id: "lobby", label: "Lobby", icon: Users },
-    { id: "history", label: "Histórico", icon: History },
-    { id: "banlist", label: "Banlist", icon: ListX },
-    { id: "settings", label: "Configurações", icon: Settings },
-  ];
+  const items = $derived([
+    { id: "lobby" as Page, label: t("nav.lobby"), icon: Users },
+    { id: "history" as Page, label: t("nav.history"), icon: History },
+    { id: "banlist" as Page, label: t("nav.banlist"), icon: ListX },
+    { id: "settings" as Page, label: t("nav.settings"), icon: Settings },
+  ]);
 
   const exactCount = $derived(
     app.lobby.players.filter((p) => p.match_kind === "exact").length,
@@ -65,25 +66,25 @@
           : 'bg-muted'}"
       ></span>
       <span class="text-muted">
-        {app.lobby.dbd_running ? "DBD aberto" : "DBD fechado"}
+        {app.lobby.dbd_running ? t("sidebar.dbdOpen") : t("sidebar.dbdClosed")}
       </span>
     </div>
     <div class="flex items-center justify-between px-1 text-muted">
-      <span>Provedor</span>
+      <span>{t("sidebar.provider")}</span>
       <span>{providerLabel[app.lobby.provider] ?? app.lobby.provider}</span>
     </div>
     {#if exactCount > 0}
       <div
         class="rounded-lg bg-accent/15 px-3 py-2 font-semibold text-accent"
       >
-        {exactCount} banido{exactCount > 1 ? "s" : ""} no lobby!
+        {t("sidebar.bannedInLobby")(exactCount)}
       </div>
     {/if}
     {#if possibleCount > 0}
       <div
         class="rounded-lg bg-warn/15 px-3 py-2 font-semibold text-warn"
       >
-        {possibleCount} possível{possibleCount > 1 ? "is" : ""} banido{possibleCount > 1 ? "s" : ""}
+        {t("sidebar.possibleBanned")(possibleCount)}
       </div>
     {/if}
   </div>

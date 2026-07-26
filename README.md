@@ -1,135 +1,135 @@
 # DBD Community Banlist
 
-Aplicativo desktop (Tauri 2 + Svelte 5) para manter uma **banlist pessoal** de jogadores de Dead by Daylight: quando o jogo está aberto, o app lê o lobby **por OCR da tela** e **alerta** se algum jogador da sua banlist estiver presente. Cada lobby lido fica registrado num **histórico**, para você banir no pós-jogo quem mereceu durante a partida.
+Desktop app (Tauri 2 + Svelte 5) to keep a **personal banlist** of Dead by Daylight players: while the game is open, the app reads the lobby **via screen OCR** and **alerts** you if anyone on your banlist is present. Every lobby read is kept in a **history**, so you can ban in the post-game whoever deserved it during the match.
 
 ![DBD Community Banlist](docs/marketing.gif)
 
 ## Stack
 
-- **Backend:** Tauri 2 (Rust) — captura de janela, OCR nativo do Windows, Steam Web API, watcher de lobby, persistência em JSON
-- **Frontend:** Svelte 5 (runes) + Vite + TypeScript — sem Virtual DOM
-- **UI:** Tailwind CSS 4, bits-ui (Dialog/Switch), lucide-svelte (ícones), transições nativas do Svelte
+- **Backend:** Tauri 2 (Rust) — window capture, native Windows OCR, Steam Web API, lobby watcher, JSON persistence
+- **Frontend:** Svelte 5 (runes) + Vite + TypeScript — no Virtual DOM
+- **UI:** Tailwind CSS 4, bits-ui (Dialog/Switch), lucide-svelte (icons), native Svelte transitions
 
-## Como rodar
+## Getting started
 
-Pré-requisitos: Windows 10/11, Node 20+, pnpm, Rust stable, WebView2.
+Prerequisites: Windows 10/11, Node 22.13+, pnpm, Rust stable, WebView2.
 
 ```bash
 pnpm install
 pnpm tauri dev
 ```
 
-Build de produção:
+Production build:
 
 ```bash
 pnpm tauri build
 ```
 
-## Como funciona a detecção de lobby (OCR)
+## How lobby detection works (OCR)
 
-Com o DBD aberto, a cada intervalo de verificação o app:
+With DBD open, at each check interval the app:
 
-1. Localiza a janela do DBD (pelo PID do processo) e captura a área de cliente.
-2. Roda o **OCR nativo do Windows** (`Windows.Media.Ocr` — mesmo motor do PowerToys Text Extractor, nada para instalar).
-3. Monta blocos de jogador: linha do **personagem** + linha do **nick** logo abaixo.
-4. **Modo anônimo:** se o nick é exatamente o nome do personagem, o jogador é **ignorado por completo** (regra fixa).
-5. **Próprio usuário:** detectado automaticamente via `loginusers.vdf` local da Steam (conta `MostRecent`) e excluído do lobby — sem configuração.
-6. **Globinho:** detecta o ícone de globo ao lado do nome do personagem por *template matching* (NCC binário com limiar de Otsu por região + varredura de tamanhos 10–40px, `assets/globe-template.png`). Com globo = outra plataforma (Epic/Xbox/console); sem globo = Steam.
-7. Compara com a banlist e emite `lobby-update` para o frontend.
+1. Locates the DBD window (by process PID) and captures the client area.
+2. Runs the **native Windows OCR** (`Windows.Media.Ocr` — the same engine as PowerToys Text Extractor, nothing to install).
+3. Builds player blocks: the **character** line + the **nickname** line right below it.
+4. **Anonymous mode:** if the nickname is exactly the character name, the player is **completely ignored** (fixed rule).
+5. **Your own user:** automatically detected via the local Steam `loginusers.vdf` (`MostRecent` account) and excluded from the lobby — no configuration needed.
+6. **Globe icon:** detects the globe icon next to the character name via *template matching* (binary NCC with per-region Otsu threshold + 10–40px size sweep, `assets/globe-template.png`). With globe = another platform (Epic/Xbox/console); without globe = Steam.
+7. Compares against the banlist and emits `lobby-update` to the frontend.
 
-### Níveis de correspondência
+### Match levels
 
-| Match | Quando | Alerta |
+| Match | When | Alert |
 |---|---|---|
-| **Exato** | SteamID igual, **ou** nome idêntico (normalizado) na mesma plataforma | banner vermelho, toast, som, janela piscando |
-| **Possível** | nome semelhante (≥ 85%, Levenshtein normalizado) na mesma plataforma | banner amarelo + toast informativo |
+| **Exact** | same SteamID, **or** identical (normalized) name on the same platform | red banner, toast, sound, flashing window |
+| **Possible** | similar name (≥ 85%, normalized Levenshtein) on the same platform | yellow banner + informational toast |
 
-A normalização de nomes dobra maiúsculas/minúsculas, acentos e **confusões visuais típicas de OCR** (`B/3/8`, `I/1/L`, `O/0`, `S/5`, `Z/2`, `G/6`) dos dois lados da comparação.
+Name normalization folds upper/lowercase, accents, and **typical OCR visual confusions** (`B/3/8`, `I/1/L`, `O/0`, `S/5`, `Z/2`, `G/6`) on both sides of the comparison.
 
-### Limitações (importantes)
+### Limitations (important)
 
-- **SteamID via OCR é opcional e vem em duas vias:** (1) **palpite de vanity** anônimo — tenta `/id/<nick>/?xml=1` e confirma pelo nome do perfil (resolve quem tem vanity == nick, sem cookie nem key); (2) **fallback com cookie** `steamLoginSecure` — busca de usuários do steamcommunity, só aceita nome **idêntico** ao do lobby. Cache de 1h, orçamento de 2 chamadas por tick.
-- A busca de usuários do steamcommunity **exige login** — por isso o cookie é necessário (buscar por nome sem sessão não funciona desde que a Steam restringiu). Já a **resolução de perfil** (SteamID/URL/vanity → nome/avatar) funciona sem login via `?xml=1`, então adicionar manualmente à banlist **não exige API key** (a key só adiciona atualização automática de nicks).
-- A correspondência por nome pode gerar **falsos positivos** (nicks iguais/parecidos em pessoas diferentes) — por isso existe o nível "possível".
-- O scan só funciona com a janela do DBD **visível** (não minimizada) e reconhece apenas a **tela de lobby** (em partida/menu o resultado é vazio).
-- Personagens novos: a lista usada para o modo anônimo fica em `src-tauri/src/roster.rs` (sincronizada com [deadbydaylight.wiki.gg](https://deadbydaylight.wiki.gg/wiki/Survivors) — `scripts/extract-wiki-names.mjs` extrai os nomes da API MediaWiki) e pode ser estendida sem rebuild criando `characters.json` (`["Nome do Personagem", ...]`) em `%APPDATA%/com.dbdbanlist.app/`.
-- **Skins lendárias** (que mudam o nome exibido, ex.: `HINAKO SHIMIZU` = skin da Cheryl Mason): os ~56 nomes vêm embutidos no roster e são **atualizados automaticamente em runtime** via API do dbd.tricky.lol (`customizations?type=outfit`, cache `legendary.json` com TTL de 24h — skins novas entram sem rebuild).
+- **SteamID via OCR is optional and comes in two ways:** (1) **anonymous vanity guess** — tries `/id/<nick>/?xml=1` and confirms via the profile name (resolves players whose vanity == nick, with no cookie or key); (2) **cookie fallback** `steamLoginSecure` — steamcommunity user search, only accepts a name **identical** to the lobby one. 1h cache, budget of 2 calls per tick.
+- The steamcommunity user search **requires login** — that's why the cookie is needed (searching by name without a session hasn't worked since Steam restricted it). **Profile resolution** (SteamID/URL/vanity → name/avatar), on the other hand, works without login via `?xml=1`, so manually adding to the banlist **doesn't require an API key** (the key only adds automatic nick updates).
+- Name matching can produce **false positives** (identical/similar nicks on different people) — that's why the "possible" level exists.
+- The scan only works with the DBD window **visible** (not minimized) and only recognizes the **lobby screen** (in match/menu the result is empty).
+- New characters: the list used for anonymous mode lives in `src-tauri/src/roster.rs` (synced with [deadbydaylight.wiki.gg](https://deadbydaylight.wiki.gg/wiki/Survivors) — `scripts/extract-wiki-names.mjs` extracts the names from the MediaWiki API) and can be extended without a rebuild by creating `characters.json` (`["Character Name", ...]`) in `%APPDATA%/com.dbdbanlist.app/`.
+- **Legendary skins** (which change the displayed name, e.g. `HINAKO SHIMIZU` = Cheryl Mason skin): the ~56 names ship embedded in the roster and are **automatically updated at runtime** via the dbd.tricky.lol API (`customizations?type=outfit`, `legendary.json` cache with a 24h TTL — new skins are picked up without a rebuild).
 
-### Stats do dbd.tricky.lol
+### dbd.tricky.lol stats
 
-Jogadores com SteamID conhecido ganham uma linha de stats no card — bloodpoints, rank de survivor/killer e horas de jogo — via API pública do [dbd.tricky.lol](https://dbd.tricky.lol) (sem auth; cache de 1h, máx. 2 buscas por tick; jogadores fora do índice deles simplesmente não mostram stats).
+Players with a known SteamID get a stats line on their card — bloodpoints, survivor/killer rank and hours played — via the public [dbd.tricky.lol](https://dbd.tricky.lol) API (no auth; 1h cache; max 2 lookups per tick; players outside their index simply show no stats).
 
-### Histórico de lobbies (banir no pós-jogo)
+### Lobby history (post-game banning)
 
-A decisão de banir costuma nascer do comportamento **durante a partida** — mas aí a tela de lobby já não existe. Por isso cada sessão de lobby lida pelo OCR vira um registro no histórico (`history.json`):
+The decision to ban usually comes from behavior **during the match** — but by then the lobby screen no longer exists. That's why every lobby session read by OCR becomes a record in the history (`history.json`):
 
-- **Sessão** = período contínuo com jogadores no lobby; lobby vazio por mais de 2 min (partida rolou, DBD fechou) fecha a sessão e o próximo lobby abre outra.
-- Cada registro guarda o **superset** dos jogadores vistos (inclusive quem deu dodge), com SteamID/avatar quando resolvidos pelos mesmos mecanismos do lobby.
-- A tela **Histórico** lista as sessões recentes e permite **banir dali mesmo** (mesmo dialog do lobby); quem já está na banlist aparece marcado, inclusive bans feitos depois da partida.
-- Retenção: 200 sessões ou 30 dias, o que vier primeiro. Só o provedor OCR alimenta o histórico (mock é demo).
+- **Session** = continuous period with players in the lobby; an empty lobby for more than 2 min (match happened, DBD closed) closes the session and the next lobby opens a new one.
+- Each record stores the **superset** of players seen (including those who dodged), with SteamID/avatar when resolved by the same mechanisms as the lobby.
+- The **History** screen lists recent sessions and lets you **ban right from there** (same dialog as the lobby); players already on the banlist show up marked, including bans made after the match.
+- Retention: 200 sessions or 30 days, whichever comes first. Only the OCR provider feeds the history (mock is a demo).
 
-## Configuração
+## Configuration
 
-Na tela **Configurações** do app:
+On the app's **Settings** screen:
 
-- **Steam API key** — para nicks/avatares atualizados das entradas Steam da banlist e adição manual. Gere em <https://steamcommunity.com/dev/apikey>.
-- **Cookie steamLoginSecure** (opcional) — habilita a busca de jogadores Steam por nome (resolve SteamID dos jogadores do lobby). Como obter: steamcommunity.com logado → F12 → Application → Cookies → copie o valor de `steamLoginSecure`. **Fica salvo apenas localmente** (`settings.json`) e é enviado somente ao steamcommunity.com. Se o cookie expirar/você deslogar, a busca para de funcionar silenciosamente — basta atualizar o valor.
-- **OCR (leitura de tela)** — provedor de lobby principal (padrão: ligado).
-- **Modo mock** — simula lobby rotativo quando o OCR está desligado (demo/teste).
-- **Intervalo de verificação** — padrão 5s (OCR leva ~0,3s por scan).
-- **Som de alerta**.
+- **Steam API key** — for updated nicks/avatars of the Steam entries on the banlist and manual addition. Generate one at <https://steamcommunity.com/dev/apikey>.
+- **steamLoginSecure cookie** (optional) — enables searching Steam players by name (resolves the SteamID of lobby players). How to get it: logged-in steamcommunity.com → F12 → Application → Cookies → copy the value of `steamLoginSecure`. **Stored only locally** (`settings.json`) and sent only to steamcommunity.com. If the cookie expires/you log out, the search silently stops working — just update the value.
+- **OCR (screen reading)** — main lobby provider (default: on).
+- **Mock mode** — simulates a rotating lobby when OCR is off (demo/testing).
+- **Check interval** — default 5s (OCR takes ~0.3s per scan).
+- **Alert sound**.
 
-Dados em `%APPDATA%/com.dbdbanlist.app/` (`settings.json`, `banlist.json`, `history.json`, `characters.json` opcional).
+Data in `%APPDATA%/com.dbdbanlist.app/` (`settings.json`, `banlist.json`, `history.json`, optional `characters.json`).
 
-## Uso
+## Usage
 
-1. Entre num lobby de DBD — a tela **Lobby** mostra os jogadores lidos (nick + plataforma).
-2. **Adicionar à banlist** direto do card do jogador (funciona para globinho e Steam), ou manualmente pela **Banlist** (Steam, via SteamID/URL/vanity com API key).
-3. Banido entrou no lobby → alerta vermelho; nome parecido → alerta amarelo de "possível".
-4. Acabou a partida e alguém mereceu o ban? Abra o **Histórico**, ache a sessão e bana por lá — não precisa decorar o nick.
+1. Join a DBD lobby — the **Lobby** screen shows the detected players (nick + platform).
+2. **Add to banlist** directly from the player card (works for globe and Steam players), or manually via the **Banlist** (Steam, via SteamID/URL/vanity with an API key).
+3. Banned player joined the lobby → red alert; similar name → yellow "possible" alert.
+4. Match over and someone deserved the ban? Open the **History**, find the session and ban from there — no need to memorize the nick.
 
-## Estrutura
+## Structure
 
 ```
-src/                    # frontend Svelte
-  lib/api.ts            # wrappers invoke/listen do Tauri
-  lib/state.svelte.ts   # estado global (runes)
+src/                    # Svelte frontend
+  lib/api.ts            # Tauri invoke/listen wrappers
+  lib/state.svelte.ts   # global state (runes)
   lib/components/       # Sidebar, Toasts, PlayerCard, AddBanDialog
   lib/pages/            # LobbyPage, HistoryPage, BanlistPage, SettingsPage
 src-tauri/src/
-  lib.rs                # comandos Tauri + watcher do lobby
-  process.rs            # PID do processo do DBD (sysinfo)
-  capture.rs            # janela do DBD + captura de tela (Win32 + screenshots)
-  ocr.rs                # wrapper do Windows.Media.Ocr
-  lobby/ocr_provider.rs # pipeline: OCR -> blocos -> anônimo -> globinho
-  lobby/mock.rs         # provedor simulado
-  matching.rs           # normalização + similaridade de nomes
-  roster.rs             # personagens (modo anônimo)
+  lib.rs                # Tauri commands + lobby watcher
+  process.rs            # DBD process PID (sysinfo)
+  capture.rs            # DBD window + screen capture (Win32 + screenshots)
+  ocr.rs                # Windows.Media.Ocr wrapper
+  lobby/ocr_provider.rs # pipeline: OCR -> blocks -> anonymous -> globe
+  lobby/mock.rs         # simulated provider
+  matching.rs           # normalization + name similarity
+  roster.rs             # characters (anonymous mode)
   steam.rs              # Steam Web API (GetPlayerSummaries, ResolveVanityURL)
-  banlist.rs            # CRUD + persistência da banlist
-  history.rs            # histórico de sessões de lobby (banir no pós-jogo)
-  tricky.rs             # stats do dbd.tricky.lol por SteamID
-src-tauri/assets/globe-template.png   # template do globinho (NCC)
-scripts/extract-globe.ps1             # reextrai o template da screenshot
-scripts/gen-icon.mjs                  # gera app-icon.png
-video/                                # vídeo de marketing (Remotion 4)
-  src/Marketing.tsx                   # composição (10s, 1080p30)
-  public/app-icon.png                 # cópia do ícone do app
-docs/marketing.gif                    # GIF renderizado usado neste README
+  banlist.rs            # banlist CRUD + persistence
+  history.rs            # lobby session history (post-game banning)
+  tricky.rs             # dbd.tricky.lol stats by SteamID
+src-tauri/assets/globe-template.png   # globe template (NCC)
+scripts/extract-globe.ps1             # re-extracts the template from a screenshot
+scripts/gen-icon.mjs                  # generates app-icon.png
+video/                                # marketing video (Remotion 4)
+  src/Marketing.tsx                   # composition (10s, 1080p30)
+  public/app-icon.png                 # copy of the app icon
+docs/marketing.gif                    # rendered GIF used in this README
 ```
 
-## Testes
+## Tests
 
 ```bash
 cd src-tauri
-cargo test   # 57 testes: parsing Steam, matching, roster, banlist,
-             # histórico, mock e parsing de chat do lobby
-pnpm build   # build do frontend
+cargo test   # 57 tests: Steam parsing, matching, roster, banlist,
+             # history, mock and lobby chat parsing
+pnpm build   # frontend build
 ```
 
-## Vídeo de marketing
+## Marketing video
 
-O GIF do topo é gerado com [Remotion](https://remotion.dev) a partir de `video/`. Para regenerar:
+The GIF at the top is generated with [Remotion](https://remotion.dev) from `video/`. To regenerate:
 
 ```bash
 cd video

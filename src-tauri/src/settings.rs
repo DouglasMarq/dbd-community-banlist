@@ -10,6 +10,7 @@ pub struct Settings {
     pub ocr_enabled: bool,
     pub poll_interval_secs: u64,
     pub alert_sound: bool,
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -21,6 +22,7 @@ impl Default for Settings {
             ocr_enabled: true,
             poll_interval_secs: 3,
             alert_sound: true,
+            language: "auto".to_string(),
         }
     }
 }
@@ -68,11 +70,14 @@ impl Settings {
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         let tmp = temp_path(path);
-        fs::write(&tmp, json).map_err(|e| format!("falha ao salvar configurações: {e}"))?;
-        fs::rename(&tmp, path).map_err(|e| format!("falha ao salvar configurações: {e}"))
+        fs::write(&tmp, json).map_err(|e| format!("err.settings_save|{e}"))?;
+        fs::rename(&tmp, path).map_err(|e| format!("err.settings_save|{e}"))
     }
 
     pub fn sanitized(mut self) -> Self {
+        if !matches!(self.language.as_str(), "auto" | "pt" | "en") {
+            self.language = "auto".to_string();
+        }
         if self.poll_interval_secs < 2 {
             self.poll_interval_secs = 2;
         }

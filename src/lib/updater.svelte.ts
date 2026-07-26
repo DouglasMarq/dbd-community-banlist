@@ -1,6 +1,7 @@
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { pushToast } from "./state.svelte";
+import { t } from "./i18n";
 
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -23,7 +24,7 @@ export async function checkForUpdates(manual = false) {
   try {
     const update = await check();
     if (!update) {
-      if (manual) pushToast("success", "Você já está na versão mais recente");
+      if (manual) pushToast("success", t("toast.latestVersion"));
       return;
     }
     pending = update;
@@ -32,7 +33,7 @@ export async function checkForUpdates(manual = false) {
     updater.progress = 0;
     updater.dialogOpen = true;
   } catch (e) {
-    if (manual) pushToast("error", `Falha ao verificar atualizações: ${e}`);
+    if (manual) pushToast("error", t("toast.updateCheckFailed")(e));
   } finally {
     updater.checking = false;
   }
@@ -71,7 +72,7 @@ export async function installUpdate() {
     });
     await relaunch();
   } catch (e) {
-    pushToast("error", `Falha ao instalar atualização: ${e}`);
+    pushToast("error", t("toast.updateInstallFailed")(e));
     updater.installing = false;
   }
 }
